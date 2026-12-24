@@ -1,0 +1,1073 @@
+﻿
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\Main.java ===
+import alan.karakter.*;
+import depo.OgrenciDeposu;
+
+public class Main {
+    public static void main(String[] args) {
+        Hane atesHanesi = new Hane("Ateş Hanesi");
+        Asa asa = new Asa("Meşe", "Anka Tüyü", 15);
+        EvcilHayvan baykus = new EvcilHayvan("Buz", "Kar Baykuşu", 10);
+
+        OgrenciBuyucu ogrenci = new OgrenciBuyucu("OGR-01", "Arda", 100, atesHanesi, asa, baykus, 2);
+        Profesor profesor = new Profesor("PRF-01", "Selin Hoca", 250, atesHanesi, asa, null, "İksir");
+
+        OgrenciDeposu depo = new OgrenciDeposu();
+        depo.kaydet(ogrenci);
+
+        profesor.puanVer(atesHanesi, 20, "Başarılı iksir deneyi");
+        ogrenci.manaHarca(30);
+
+        System.out.println(ogrenci.rolBilgisiGetir());
+        System.out.println("Kalan Mana: " + ogrenci.getMana());
+        System.out.println(atesHanesi.ozetOlustur());
+    }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\alan\akademi\Duello.java ===
+package alan.akademi;
+
+import alan.karakter.Buyucu;
+
+public class Duello {
+
+    private final String id;
+    private final Buyucu birinciBuyucu;
+    private final Buyucu ikinciBuyucu;
+    private Buyucu kazanan;
+    private boolean tamamlandi;
+
+    public Duello(String id, Buyucu birinciBuyucu,
+                  Buyucu ikinciBuyucu) {
+
+        this.id = id;
+        this.birinciBuyucu = birinciBuyucu;
+        this.ikinciBuyucu = ikinciBuyucu;
+        this.kazanan = null;
+        this.tamamlandi = false;
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public Buyucu getBirinciBuyucu() {
+        return birinciBuyucu;
+    }
+
+    public Buyucu getIkinciBuyucu() {
+        return ikinciBuyucu;
+    }
+
+    public Buyucu getKazanan() {
+        return kazanan;
+    }
+
+    public boolean tamamlandiMi() {
+        return tamamlandi;
+    }
+
+    public void duelloyuBitir(Buyucu kazanan) {
+        if (tamamlandi) {
+            throw new IllegalStateException(
+                    "Düello zaten tamamlandı.");
+        }
+
+        if (kazanan == null ||
+                (kazanan != birinciBuyucu &&
+                        kazanan != ikinciBuyucu)) {
+            throw new IllegalArgumentException(
+                    "Geçersiz kazanan.");
+        }
+
+        this.kazanan = kazanan;
+        this.tamamlandi = true;
+    }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\alan\akademi\Turnuva.java ===
+package alan.akademi;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class Turnuva {
+
+    private final String id;
+    private final String ad;
+    private final List<Duello> duellolar;
+
+    public Turnuva(String id, String ad) {
+        this.id = id;
+        this.ad = ad;
+        this.duellolar = new ArrayList<>();
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public String getAd() {
+        return ad;
+    }
+
+    public List<Duello> getDuellolar() {
+        return new ArrayList<>(duellolar);
+    }
+
+    public void duelloEkle(Duello duello) {
+        if (duello == null) {
+            throw new IllegalArgumentException(
+                    "Düello boş olamaz.");
+        }
+
+        duellolar.add(duello);
+    }
+
+    public boolean tamamlandiMi() {
+        if (duellolar.isEmpty()) {
+            return false;
+        }
+
+        for (Duello duello : duellolar) {
+            if (!duello.tamamlandiMi()) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\alan\arayuzler\Aranabilir.java ===
+package alan.arayuzler;
+
+public interface Aranabilir {
+    boolean eslesiyorMu(String anahtarKelime);
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\alan\arayuzler\Buyulenebilir.java ===
+package alan.arayuzler;
+
+public interface Buyulenebilir {
+    boolean buyuYapabilirMi(int mevcutMana);
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\alan\arayuzler\Notlandirilabilir.java ===
+package alan.arayuzler;
+
+public interface Notlandirilabilir {
+    void notVer(double puan);
+    double ortalamaGetir();
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\alan\arayuzler\Raporlanabilir.java ===
+package alan.arayuzler;
+
+public interface Raporlanabilir {
+    String ozetOlustur();
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\alan\buyu\Buyu.java ===
+package alan.buyu;
+
+import alan.arayuzler.Aranabilir;
+import alan.arayuzler.Buyulenebilir;
+import alan.karakter.Buyucu;
+import alan.karakter.OgrenciBuyucu;
+import alan.karakter.Profesor;
+import java.util.Locale;
+
+public abstract class Buyu implements Buyulenebilir, Aranabilir {
+    private final String ad;
+    private final String element;
+    private final int manaBedeli;
+    private final int temelGuc;
+    private final boolean sadeceProfesor;
+
+    protected Buyu(String ad, String element, int manaBedeli, int temelGuc, boolean sadeceProfesor) {
+        if (ad == null || ad.isBlank() || element == null || element.isBlank()) {
+            throw new IllegalArgumentException("Büyü adı ve elementi gerekli.");
+        }
+        if (manaBedeli <= 0 || temelGuc <= 0) {
+            throw new IllegalArgumentException("Mana bedeli ve güç pozitif olmalı.");
+        }
+        this.ad = ad.strip();
+        this.element = element.strip();
+        this.manaBedeli = manaBedeli;
+        this.temelGuc = temelGuc;
+        this.sadeceProfesor = sadeceProfesor;
+    }
+
+    @Override
+    public boolean buyuYapabilirMi(int mevcutMana) {
+        return mevcutMana >= manaBedeli;
+    }
+
+    @Override
+    public boolean eslesiyorMu(String anahtarKelime) {
+        if (anahtarKelime == null || anahtarKelime.isBlank()) return false;
+        Locale tr = Locale.forLanguageTag("tr");
+        return ad.toLowerCase(tr).contains(anahtarKelime.strip().toLowerCase(tr));
+    }
+
+    public boolean ogrenildiMi(OgrenciBuyucu ogrenci) {
+        for (String buyuAdi : ogrenci.getOgrenilenBuyuler()) {
+            if (ad.equalsIgnoreCase(buyuAdi.strip())) return true;
+        }
+        return false;
+    }
+
+    public final BuyuSonucu uygula(BuyucuDurumu yapan, BuyucuDurumu hedef) {
+        if (yapan == null || hedef == null) throw new IllegalArgumentException("Yapan ve hedef gerekli.");
+        Buyucu buyucu = yapan.getBuyucu();
+        if (yapan.getCan() == 0 || hedef.getCan() == 0) {
+            throw new IllegalStateException("Canı sıfır olan büyücü bu tura katılamaz.");
+        }
+        if (sadeceProfesor && !(buyucu instanceof Profesor)) {
+            throw new IllegalStateException("Bu büyüyü yalnızca profesör kullanabilir.");
+        }
+        if (buyucu instanceof OgrenciBuyucu ogrenci && !ogrenildiMi(ogrenci)) {
+            throw new IllegalStateException(buyucu.getAd() + " henüz " + ad + " büyüsünü öğrenmedi.");
+        }
+        if (!buyuYapabilirMi(buyucu.getMana())) {
+            throw new IllegalStateException("Yetersiz mana. Gereken " + manaBedeli + ", kalan " + buyucu.getMana());
+        }
+
+        int guc = Math.addExact(temelGuc, yapan.gucBonusuGetir());
+        int eskiCan = hedef.getCan();
+        int eskiKalkan = hedef.getKalkan();
+        buyucu.manaHarca(manaBedeli);
+        etkiUygula(hedef, guc);
+        return new BuyuSonucu(this, yapan, hedef, eskiCan, eskiKalkan);
+    }
+
+    protected abstract void etkiUygula(BuyucuDurumu hedef, int guc);
+
+    public String getAd() { return ad; }
+    public String getElement() { return element; }
+    public int getManaBedeli() { return manaBedeli; }
+    public int getTemelGuc() { return temelGuc; }
+    public boolean isSadeceProfesor() { return sadeceProfesor; }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\alan\buyu\BuyucuDurumu.java ===
+package alan.buyu;
+
+import alan.arayuzler.Raporlanabilir;
+import alan.karakter.Buyucu;
+
+// Can ve kalkan karşılaşmaya aittir. Mana büyücüde kalır.
+public final class BuyucuDurumu implements Raporlanabilir {
+    public static final int MAKSIMUM_CAN = 100;
+    public static final int MAKSIMUM_KALKAN = 100;
+    private final Buyucu buyucu;
+    private int can = MAKSIMUM_CAN;
+    private int kalkan;
+    private BuyuluEser eser;
+
+    public BuyucuDurumu(Buyucu buyucu) {
+        if (buyucu == null) throw new IllegalArgumentException("Büyücü gerekli.");
+        this.buyucu = buyucu;
+    }
+
+    public void eserKusan(BuyuluEser eser) {
+        if (eser == null) throw new IllegalArgumentException("Eser gerekli.");
+        this.eser = eser;
+    }
+
+    int gucBonusuGetir() {
+        int asaBonusu = buyucu.getAsa() == null ? 0 : buyucu.getAsa().getGucBonusu();
+        int eserBonusu = eser == null ? 0 : eser.getGucBonusu();
+        return Math.addExact(asaBonusu, eserBonusu);
+    }
+
+    void hasarAl(int hasar) {
+        int emilen = Math.min(kalkan, hasar);
+        kalkan -= emilen;
+        can = Math.max(0, can - (hasar - emilen));
+    }
+
+    void kalkanEkle(int miktar) {
+        kalkan += Math.min(miktar, MAKSIMUM_KALKAN - kalkan);
+    }
+
+    void iyiles(int miktar) {
+        can += Math.min(miktar, MAKSIMUM_CAN - can);
+    }
+
+    public Buyucu getBuyucu() { return buyucu; }
+    public int getCan() { return can; }
+    public int getKalkan() { return kalkan; }
+
+    @Override
+    public String ozetOlustur() {
+        return buyucu.getAd() + " | Can " + can + " | Kalkan " + kalkan + " | Mana " + buyucu.getMana();
+    }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\alan\buyu\BuyuluEser.java ===
+package alan.buyu;
+
+public final class BuyuluEser {
+    private final String ad;
+    private final int gucBonusu;
+
+    public BuyuluEser(String ad, int gucBonusu) {
+        if (ad == null || ad.isBlank() || gucBonusu <= 0) {
+            throw new IllegalArgumentException("Eserin adı ve pozitif güç bonusu olmalı.");
+        }
+        this.ad = ad.strip();
+        this.gucBonusu = gucBonusu;
+    }
+
+    public String getAd() { return ad; }
+    public int getGucBonusu() { return gucBonusu; }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\alan\buyu\BuyuSonucu.java ===
+package alan.buyu;
+
+import alan.arayuzler.Raporlanabilir;
+
+public final class BuyuSonucu implements Raporlanabilir {
+    private final String yapanAdi;
+    private final String hedefAdi;
+    private final String buyuAdi;
+    private final int harcananMana;
+    private final int canDegisimi;
+    private final int kalkanDegisimi;
+
+    BuyuSonucu(Buyu buyu, BuyucuDurumu yapan, BuyucuDurumu hedef, int eskiCan, int eskiKalkan) {
+        yapanAdi = yapan.getBuyucu().getAd();
+        hedefAdi = hedef.getBuyucu().getAd();
+        buyuAdi = buyu.getAd();
+        harcananMana = buyu.getManaBedeli();
+        canDegisimi = hedef.getCan() - eskiCan;
+        kalkanDegisimi = hedef.getKalkan() - eskiKalkan;
+    }
+
+    public String getYapanAdi() { return yapanAdi; }
+    public String getHedefAdi() { return hedefAdi; }
+    public String getBuyuAdi() { return buyuAdi; }
+    public int getHarcananMana() { return harcananMana; }
+    public int getCanDegisimi() { return canDegisimi; }
+    public int getKalkanDegisimi() { return kalkanDegisimi; }
+
+    @Override
+    public String ozetOlustur() {
+        return "%s, %s kullandı (-%d mana). %s için can %+d, kalkan %+d."
+                .formatted(yapanAdi, buyuAdi, harcananMana, hedefAdi, canDegisimi, kalkanDegisimi);
+    }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\alan\buyu\Iksir.java ===
+package alan.buyu;
+
+import alan.karakter.Buyucu;
+import java.util.List;
+
+public final class Iksir {
+    private final String ad;
+    private final List<Malzeme> malzemeler;
+    private final int manaMiktari;
+    private boolean kullanildi;
+
+    public Iksir(String ad, List<Malzeme> malzemeler) {
+        if (ad == null || ad.isBlank() || malzemeler == null || malzemeler.isEmpty()) {
+            throw new IllegalArgumentException("İksir adı ve en az bir malzeme gerekli.");
+        }
+        int toplam = 0;
+        for (Malzeme malzeme : malzemeler) {
+            if (malzeme == null) throw new IllegalArgumentException("Malzeme boş olamaz.");
+            toplam = Math.addExact(toplam, malzeme.getManaDegeri());
+        }
+        this.ad = ad.strip();
+        this.malzemeler = List.copyOf(malzemeler);
+        this.manaMiktari = toplam;
+    }
+
+    // Üst sınırı ve evcil hayvan bonusunu Buyucu.manaYenile yönetir.
+    public int kullan(Buyucu buyucu) {
+        if (buyucu == null) throw new IllegalArgumentException("Büyücü gerekli.");
+        if (kullanildi) throw new IllegalStateException("Bu iksir zaten kullanıldı.");
+        int onceki = buyucu.getMana();
+        if (onceki == buyucu.getMaksimumMana()) throw new IllegalStateException("Mana zaten dolu.");
+        int eksik = buyucu.getMaksimumMana() - onceki;
+        buyucu.manaYenile(Math.min(eksik, manaMiktari));
+        kullanildi = true;
+        return buyucu.getMana() - onceki;
+    }
+
+    public String getAd() { return ad; }
+    public List<Malzeme> getMalzemeler() { return malzemeler; }
+    public int getManaMiktari() { return manaMiktari; }
+    public boolean isKullanildi() { return kullanildi; }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\alan\buyu\IyilestirmeBuyusu.java ===
+package alan.buyu;
+
+public final class IyilestirmeBuyusu extends Buyu {
+    public IyilestirmeBuyusu(String ad, String element, int manaBedeli, int temelGuc) {
+        this(ad, element, manaBedeli, temelGuc, false);
+    }
+
+    public IyilestirmeBuyusu(String ad, String element, int manaBedeli, int temelGuc, boolean sadeceProfesor) {
+        super(ad, element, manaBedeli, temelGuc, sadeceProfesor);
+    }
+
+    @Override
+    protected void etkiUygula(BuyucuDurumu hedef, int guc) {
+        hedef.iyiles(guc);
+    }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\alan\buyu\Malzeme.java ===
+package alan.buyu;
+
+public final class Malzeme {
+    private final String ad;
+    private final int manaDegeri;
+
+    public Malzeme(String ad, int manaDegeri) {
+        if (ad == null || ad.isBlank() || manaDegeri <= 0) {
+            throw new IllegalArgumentException("Malzemenin adı ve pozitif mana değeri olmalı.");
+        }
+        this.ad = ad.strip();
+        this.manaDegeri = manaDegeri;
+    }
+
+    public String getAd() { return ad; }
+    public int getManaDegeri() { return manaDegeri; }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\alan\buyu\SaldiriBuyusu.java ===
+package alan.buyu;
+
+public final class SaldiriBuyusu extends Buyu {
+    public SaldiriBuyusu(String ad, String element, int manaBedeli, int temelGuc) {
+        this(ad, element, manaBedeli, temelGuc, false);
+    }
+
+    public SaldiriBuyusu(String ad, String element, int manaBedeli, int temelGuc, boolean sadeceProfesor) {
+        super(ad, element, manaBedeli, temelGuc, sadeceProfesor);
+    }
+
+    @Override
+    protected void etkiUygula(BuyucuDurumu hedef, int guc) {
+        hedef.hasarAl(guc);
+    }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\alan\buyu\SavunmaBuyusu.java ===
+package alan.buyu;
+
+public final class SavunmaBuyusu extends Buyu {
+    public SavunmaBuyusu(String ad, String element, int manaBedeli, int temelGuc) {
+        this(ad, element, manaBedeli, temelGuc, false);
+    }
+
+    public SavunmaBuyusu(String ad, String element, int manaBedeli, int temelGuc, boolean sadeceProfesor) {
+        super(ad, element, manaBedeli, temelGuc, sadeceProfesor);
+    }
+
+    @Override
+    protected void etkiUygula(BuyucuDurumu hedef, int guc) {
+        hedef.kalkanEkle(guc);
+    }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\alan\karakter\AkademiMuduru.java ===
+package alan.karakter;
+
+public class AkademiMuduru extends Profesor {
+    private boolean turnuvaOnaylandiMi;
+
+    public AkademiMuduru(String id, String ad, int maksimumMana, Hane hane, Asa asa, EvcilHayvan evcilHayvan, String verdigiDers) {
+        super(id, ad, maksimumMana, hane, asa, evcilHayvan, verdigiDers);
+        this.turnuvaOnaylandiMi = false;
+    }
+
+    public void turnuvayiOnayla() {
+        this.turnuvaOnaylandiMi = true;
+    }
+
+    public boolean isTurnuvaOnaylandiMi() { return turnuvaOnaylandiMi; }
+
+    @Override
+    public String rolBilgisiGetir() {
+        return "Akademi Müdürü - " + getAd();
+    }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\alan\karakter\Asa.java ===
+package alan.karakter;
+
+public class Asa {
+    private final String agacTuru;
+    private final String oz;
+    private final int gucBonusu;
+
+    public Asa(String agacTuru, String oz, int gucBonusu) {
+        this.agacTuru = agacTuru;
+        this.oz = oz;
+        this.gucBonusu = Math.max(0, gucBonusu);
+    }
+
+    public String getAgacTuru() { return agacTuru; }
+    public String getOz() { return oz; }
+    public int getGucBonusu() { return gucBonusu; }
+
+    @Override
+    public String toString() {
+        return agacTuru + " (" + oz + ", +" + gucBonusu + " güç)";
+    }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\alan\karakter\Buyucu.java ===
+package alan.karakter;
+
+import alan.arayuzler.Aranabilir;
+
+public abstract class Buyucu extends Kisi implements Aranabilir {
+    private int mana;
+    private final int maksimumMana;
+    private Hane hane;
+    private Asa asa;
+    private EvcilHayvan evcilHayvan;
+
+    public Buyucu(String id, String ad, int maksimumMana, Hane hane, Asa asa, EvcilHayvan evcilHayvan) {
+        super(id, ad);
+        if (maksimumMana <= 0) {
+            throw new IllegalArgumentException("Maksimum mana 0'dan büyük olmalıdır.");
+        }
+        this.maksimumMana = maksimumMana;
+        this.mana = maksimumMana;
+        this.hane = hane;
+        this.asa = asa;
+        this.evcilHayvan = evcilHayvan;
+    }
+
+    public void manaHarca(int miktar) {
+        if (miktar < 0) {
+            throw new IllegalArgumentException("Harcanan mana negatif olamaz.");
+        }
+        if (this.mana < miktar) {
+            throw new IllegalStateException(getAd() + " için yetersiz mana! Mevcut mana: " + mana);
+        }
+        this.mana -= miktar;
+    }
+
+    public void manaYenile(int miktar) {
+        if (miktar < 0) {
+            throw new IllegalArgumentException("Yenilenen mana negatif olamaz.");
+        }
+        int bonus = (evcilHayvan != null) ? evcilHayvan.getManaBonusu() : 0;
+        this.mana = Math.min(maksimumMana, this.mana + miktar + bonus);
+    }
+
+    protected int ekipmanGucBonusuGetir() {
+        return (asa != null) ? asa.getGucBonusu() : 0;
+    }
+
+    public int getMana() { return mana; }
+    public int getMaksimumMana() { return maksimumMana; }
+    public Hane getHane() { return hane; }
+    public Asa getAsa() { return asa; }
+    public EvcilHayvan getEvcilHayvan() { return evcilHayvan; }
+
+    @Override
+    public boolean eslesiyorMu(String anahtarKelime) {
+        if (anahtarKelime == null) return false;
+        String aranan = anahtarKelime.toLowerCase();
+        return getAd().toLowerCase().contains(aranan) || getId().toLowerCase().contains(aranan);
+    }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\alan\karakter\EvcilHayvan.java ===
+package alan.karakter;
+
+public class EvcilHayvan {
+    private final String ad;
+    private final String tur;
+    private final int manaBonusu;
+
+    public EvcilHayvan(String ad, String tur, int manaBonusu) {
+        this.ad = ad;
+        this.tur = tur;
+        this.manaBonusu = Math.max(0, manaBonusu);
+    }
+
+    public String getAd() { return ad; }
+    public String getTur() { return tur; }
+    public int getManaBonusu() { return manaBonusu; }
+
+    @Override
+    public String toString() {
+        return ad + " [" + tur + ", +" + manaBonusu + " mana]";
+    }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\alan\karakter\Hane.java ===
+package alan.karakter;
+
+import alan.arayuzler.Aranabilir;
+import alan.arayuzler.Raporlanabilir;
+
+public class Hane implements Aranabilir, Raporlanabilir {
+    private final String ad;
+    private int toplamPuan;
+
+    public Hane(String ad) {
+        if (ad == null || ad.isBlank()) {
+            throw new IllegalArgumentException("Hane adı boş olamaz.");
+        }
+        this.ad = ad;
+        this.toplamPuan = 0;
+    }
+
+    public void puanEkle(int puan) {
+        if (puan <= 0) {
+            throw new IllegalArgumentException("Eklenecek puan pozitif olmalıdır.");
+        }
+        this.toplamPuan += puan;
+    }
+
+    public void puanDus(int puan) {
+        if (puan <= 0) {
+            throw new IllegalArgumentException("Düşülecek puan pozitif olmalıdır.");
+        }
+        this.toplamPuan = Math.max(0, this.toplamPuan - puan);
+    }
+
+    public String getAd() { return ad; }
+    public int getToplamPuan() { return toplamPuan; }
+
+    @Override
+    public boolean eslesiyorMu(String anahtarKelime) {
+        return anahtarKelime != null && ad.toLowerCase().contains(anahtarKelime.toLowerCase());
+    }
+
+    @Override
+    public String ozetOlustur() {
+        return "Hane: " + ad + " | Toplam Puan: " + toplamPuan;
+    }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\alan\karakter\Kisi.java ===
+package alan.karakter;
+
+public abstract class Kisi {
+    private final String id;
+    private String ad;
+
+    public Kisi(String id, String ad) {
+        if (id == null || id.isBlank() || ad == null || ad.isBlank()) {
+            throw new IllegalArgumentException("Kimlik (ID) ve ad boş bırakılamaz.");
+        }
+        this.id = id;
+        this.ad = ad;
+    }
+
+    public String getId() { return id; }
+    public String getAd() { return ad; }
+
+    public void setAd(String ad) {
+        if (ad != null && !ad.isBlank()) {
+            this.ad = ad;
+        }
+    }
+
+    public abstract String rolBilgisiGetir();
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\alan\karakter\OgrenciBuyucu.java ===
+package alan.karakter;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+public class OgrenciBuyucu extends Buyucu {
+    private int sinifYili;
+    private final List<String> ogrenilenBuyuler = new ArrayList<>();
+
+    public OgrenciBuyucu(String id, String ad, int maksimumMana, Hane hane, Asa asa, EvcilHayvan evcilHayvan, int sinifYili) {
+        super(id, ad, maksimumMana, hane, asa, evcilHayvan);
+        if (sinifYili < 1 || sinifYili > 7) {
+            throw new IllegalArgumentException("Sınıf yılı 1 ile 7 arasında olmalıdır.");
+        }
+        this.sinifYili = sinifYili;
+    }
+
+    public void buyuOgren(String buyuAdi) {
+        if (buyuAdi != null && !buyuAdi.isBlank() && !ogrenilenBuyuler.contains(buyuAdi)) {
+            ogrenilenBuyuler.add(buyuAdi);
+        }
+    }
+
+    public int getSinifYili() { return sinifYili; }
+
+    public List<String> getOgrenilenBuyuler() {
+        return Collections.unmodifiableList(ogrenilenBuyuler);
+    }
+
+    @Override
+    public String rolBilgisiGetir() {
+        return "Öğrenci Büyücü (" + sinifYili + ". Sınıf, +" + ekipmanGucBonusuGetir() + " asa bonusu) - " + getAd();
+    }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\alan\karakter\Profesor.java ===
+package alan.karakter;
+
+public class Profesor extends Buyucu {
+    private final String verdigiDers;
+
+    public Profesor(String id, String ad, int maksimumMana, Hane hane, Asa asa, EvcilHayvan evcilHayvan, String verdigiDers) {
+        super(id, ad, maksimumMana, hane, asa, evcilHayvan);
+        this.verdigiDers = verdigiDers;
+    }
+
+    public void puanVer(Hane hedefHane, int puan) {
+        if (hedefHane != null) {
+            hedefHane.puanEkle(puan);
+        }
+    }
+
+    public void puanVer(Hane hedefHane, int puan, String sebep) {
+        puanVer(hedefHane, puan);
+        System.out.println(getAd() + ", " + hedefHane.getAd() + " hanesine +" + puan + " puan verdi. Sebep: " + sebep);
+    }
+
+    public String getVerdigiDers() { return verdigiDers; }
+
+    @Override
+    public String rolBilgisiGetir() {
+        return "Profesör (" + verdigiDers + ") - " + getAd();
+    }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\depo\BuyuDeposu.java ===
+package depo;
+
+import alan.buyu.Buyu;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+public class BuyuDeposu {
+    private final List<Buyu> buyuler = new ArrayList<>();
+
+    public void kaydet(Buyu buyu) {
+        if (buyu == null) throw new IllegalArgumentException("Büyü gerekli.");
+        if (adIleBul(buyu.getAd()).isPresent()) throw new IllegalArgumentException("Bu büyü zaten kayıtlı.");
+        buyuler.add(buyu);
+    }
+
+    public Optional<Buyu> adIleBul(String ad) {
+        if (ad == null) return Optional.empty();
+        for (Buyu buyu : buyuler) {
+            if (buyu.getAd().equalsIgnoreCase(ad.strip())) return Optional.of(buyu);
+        }
+        return Optional.empty();
+    }
+
+    public List<Buyu> ara(String adParcasi) {
+        List<Buyu> sonuc = new ArrayList<>();
+        for (Buyu buyu : buyuler) {
+            if (buyu.eslesiyorMu(adParcasi)) sonuc.add(buyu);
+        }
+        return List.copyOf(sonuc);
+    }
+
+    public List<Buyu> ara(String element, int enFazlaMana) {
+        if (element == null || element.isBlank() || enFazlaMana < 0) {
+            throw new IllegalArgumentException("Element ve sıfırdan küçük olmayan mana sınırı gerekli.");
+        }
+        List<Buyu> sonuc = new ArrayList<>();
+        for (Buyu buyu : buyuler) {
+            if (buyu.getElement().equalsIgnoreCase(element.strip()) && buyu.buyuYapabilirMi(enFazlaMana)) {
+                sonuc.add(buyu);
+            }
+        }
+        return List.copyOf(sonuc);
+    }
+
+    public List<Buyu> tumunuGetir() { return List.copyOf(buyuler); }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\depo\DuelloDeposu.java ===
+package depo;
+
+import alan.akademi.Duello;
+import java.util.ArrayList;
+import java.util.List;
+
+public class DuelloDeposu {
+
+    private final List<Duello> duellolar =
+            new ArrayList<>();
+
+    public void ekle(Duello duello) {
+        if (duello == null) {
+            throw new IllegalArgumentException(
+                    "Düello boş olamaz.");
+        }
+
+        if (bul(duello.getId()) != null) {
+            throw new IllegalArgumentException(
+                    "Bu düello zaten kayıtlı.");
+        }
+
+        duellolar.add(duello);
+    }
+
+    public Duello bul(String id) {
+        for (Duello duello : duellolar) {
+            if (duello.getId().equals(id)) {
+                return duello;
+            }
+        }
+        return null;
+    }
+
+    public List<Duello> tumunuGetir() {
+        return new ArrayList<>(duellolar);
+    }
+
+    public void sil(String id) {
+        duellolar.removeIf(
+                duello -> duello.getId().equals(id));
+    }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\depo\OgrenciDeposu.java ===
+package depo;
+
+import alan.karakter.OgrenciBuyucu;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+
+public class OgrenciDeposu {
+    private final List<OgrenciBuyucu> ogrenciler = new ArrayList<>();
+
+    public void kaydet(OgrenciBuyucu ogrenci) {
+        if (ogrenci != null) {
+            ogrenciler.add(ogrenci);
+        }
+    }
+
+    public Optional<OgrenciBuyucu> idIleBul(String id) {
+        return ogrenciler.stream()
+                .filter(o -> o.getId().equalsIgnoreCase(id))
+                .findFirst();
+    }
+
+    public List<OgrenciBuyucu> tumunuGetir() {
+        return Collections.unmodifiableList(ogrenciler);
+    }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\depo\ProfesorDeposu.java ===
+package depo;
+
+import alan.karakter.Profesor;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+
+public class ProfesorDeposu {
+    private final List<Profesor> profesorler = new ArrayList<>();
+
+    public void kaydet(Profesor profesor) {
+        if (profesor != null) {
+            profesorler.add(profesor);
+        }
+    }
+
+    public Optional<Profesor> idIleBul(String id) {
+        return profesorler.stream()
+                .filter(p -> p.getId().equalsIgnoreCase(id))
+                .findFirst();
+    }
+
+    public List<Profesor> tumunuGetir() {
+        return Collections.unmodifiableList(profesorler);
+    }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\servis\BuyuYapmaServisi.java ===
+package servis;
+
+import alan.buyu.Buyu;
+import alan.buyu.BuyuSonucu;
+import alan.buyu.BuyucuDurumu;
+import alan.karakter.OgrenciBuyucu;
+import depo.BuyuDeposu;
+import java.util.HashMap;
+import java.util.Map;
+
+public class BuyuYapmaServisi {
+    private final BuyuDeposu depo;
+    private final Map<String, Integer> kullanimSayilari = new HashMap<>();
+
+    public BuyuYapmaServisi(BuyuDeposu depo) {
+        if (depo == null) throw new IllegalArgumentException("Büyü deposu gerekli.");
+        this.depo = depo;
+    }
+
+    private Buyu bul(String ad) {
+        return depo.adIleBul(ad).orElseThrow(() -> new IllegalArgumentException("Büyü bulunamadı. " + ad));
+    }
+
+    public void buyuOgret(OgrenciBuyucu ogrenci, String ad) {
+        if (ogrenci == null) throw new IllegalArgumentException("Öğrenci gerekli.");
+        Buyu buyu = bul(ad);
+        if (buyu.isSadeceProfesor()) throw new IllegalStateException("Bu büyü öğrenciye öğretilemez.");
+        if (!buyu.ogrenildiMi(ogrenci)) {
+            ogrenci.buyuOgren(buyu.getAd());
+        }
+    }
+
+    public BuyuSonucu buyuYap(BuyucuDurumu yapan, String ad) {
+        return buyuYap(yapan, yapan, ad);
+    }
+
+    public BuyuSonucu buyuYap(BuyucuDurumu yapan, BuyucuDurumu hedef, String ad) {
+        Buyu buyu = bul(ad);
+        BuyuSonucu sonuc = buyu.uygula(yapan, hedef);
+        int sayi = kullanimSayilari.getOrDefault(buyu.getAd(), 0);
+        kullanimSayilari.put(buyu.getAd(), sayi + 1);
+        return sonuc;
+    }
+
+    public Map<String, Integer> getKullanimSayilari() { return Map.copyOf(kullanimSayilari); }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\servis\DuelloServisi.java ===
+package servis;
+
+import alan.akademi.Duello;
+import alan.karakter.Buyucu;
+import depo.DuelloDeposu;
+import istisna.AkademiIstisnasi;
+import java.util.List;
+
+public class DuelloServisi {
+
+    private final DuelloDeposu duelloDeposu;
+
+    public DuelloServisi(DuelloDeposu duelloDeposu) {
+        this.duelloDeposu = duelloDeposu;
+    }
+
+    public Duello duelloBaslat(String id,
+                               Buyucu birinciBuyucu,
+                               Buyucu ikinciBuyucu) {
+
+        if (birinciBuyucu == null || ikinciBuyucu == null) {
+            throw new AkademiIstisnasi(
+                    "Büyücüler boş olamaz.");
+        }
+
+        if (birinciBuyucu.getId().equals(ikinciBuyucu.getId())) {
+            throw new AkademiIstisnasi(
+                    "Büyücü kendisiyle düello yapamaz.");
+        }
+
+        if (id == null || id.isBlank()) {
+            throw new AkademiIstisnasi(
+                    "Düello kimliği boş olamaz.");
+        }
+
+        Duello duello = new Duello(
+                id, birinciBuyucu, ikinciBuyucu);
+
+        duelloDeposu.ekle(duello);
+
+        return duello;
+    }
+
+    public Duello duelloBul(String id) {
+        Duello duello = duelloDeposu.bul(id);
+
+        if (duello == null) {
+            throw new AkademiIstisnasi(
+                    "Düello bulunamadı.");
+        }
+
+        return duello;
+    }
+
+    public void duelloyuBitir(String id, Buyucu kazanan) {
+        Duello duello = duelloBul(id);
+        duello.duelloyuBitir(kazanan);
+    }
+
+    public List<Duello> duellolariListele() {
+        return duelloDeposu.tumunuGetir();
+    }
+}
+
+=== C:\Users\aleyn\Desktop\BuyuculukAkademisi4\src\test\BuyuTesti.java ===
+package test;
+
+import alan.buyu.*;
+import alan.karakter.*;
+import depo.BuyuDeposu;
+import servis.BuyuYapmaServisi;
+import java.util.List;
+
+public class BuyuTesti {
+    public static void main(String[] args) {
+        Hane hane = new Hane("Ateş");
+        Asa asa = new Asa("Meşe", "Kehribar", 5);
+        OgrenciBuyucu ogrenci = new OgrenciBuyucu("O1", "Öğrenci", 100, hane, asa, null, 2);
+        Profesor profesor = new Profesor("P1", "Profesör", 150, hane, null, null, "Büyü");
+
+        BuyuDeposu depo = new BuyuDeposu();
+        depo.kaydet(new SaldiriBuyusu("Kor", "Ateş", 20, 45));
+        depo.kaydet(new SavunmaBuyusu("Buz Kalkanı", "Su", 10, 10));
+        depo.kaydet(new IyilestirmeBuyusu("Şifa", "Su", 15, 15));
+        BuyuYapmaServisi servis = new BuyuYapmaServisi(depo);
+
+        BuyucuDurumu cirak = new BuyucuDurumu(ogrenci);
+        BuyucuDurumu hoca = new BuyucuDurumu(profesor);
+        cirak.eserKusan(new BuyuluEser("Ay Taşı", 5));
+
+        try {
+            servis.buyuYap(cirak, hoca, "Kor");
+            throw new AssertionError("Öğrenilmemiş büyü kullanıldı.");
+        } catch (IllegalStateException e) {
+            System.out.println("Öğrenme kontrolü geçti. " + e.getMessage());
+        }
+
+        for (Buyu buyu : depo.tumunuGetir()) {
+            servis.buyuOgret(ogrenci, buyu.getAd());
+        }
+
+        System.out.println(servis.buyuYap(cirak, "Buz Kalkanı").ozetOlustur());
+        System.out.println(servis.buyuYap(hoca, cirak, "Kor").ozetOlustur());
+        if (cirak.getKalkan() != 0 || cirak.getCan() != 75) {
+            throw new AssertionError("Kalkan hasarı yanlış karşıladı.");
+        }
+
+        System.out.println(servis.buyuYap(cirak, "Şifa").ozetOlustur());
+        System.out.println(servis.buyuYap(cirak, hoca, "Kor").ozetOlustur());
+
+        Iksir iksir = new Iksir("Çiy İksiri", List.of(new Malzeme("Nane", 5), new Malzeme("Çiy", 10)));
+        System.out.println("İksirden kazanılan mana: " + iksir.kullan(ogrenci));
+        System.out.println(cirak.ozetOlustur());
+        System.out.println(hoca.ozetOlustur());
+
+        if (cirak.getCan() != 100 || hoca.getCan() != 45 || ogrenci.getMana() != 70) {
+            throw new AssertionError("Büyü veya iksir etkisi yanlış hesaplandı.");
+        }
+        System.out.println("Büyü testi başarılı.");
+    }
+}
